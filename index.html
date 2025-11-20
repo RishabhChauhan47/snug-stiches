@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snug Stiches - Crochet Art Shop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for smoother UI and better aesthetics */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Light background */
+        }
+        .product-card {
+            transition: all 0.3s ease-in-out;
+        }
+        .product-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(99, 102, 241, 0.5); /* Indigo focus ring */
+        }
+        .modal-overlay {
+            z-index: 50;
+        }
+        .modal-content {
+            animation: fadeInScale 0.3s ease-out forwards;
+        }
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        /* Scrollbar styling for cart-items */
+        #cart-items::-webkit-scrollbar {
+            width: 8px;
+        }
+        #cart-items::-webkit-scrollbar-thumb {
+            background-color: #a5b4fc;
+            border-radius: 4px;
+        }
+        #cart-items::-webkit-scrollbar-track {
+            background-color: #e0e7ff;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <header id="header" class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto p-4 flex justify-between items-center">
+            <div class="text-2xl font-bold text-indigo-600">Snug Stiches</div>
+            <div class="flex items-center space-x-4">
+                <p id="user-id-display" class="text-xs text-gray-500 hidden md:block"></p>
+                <button id="checkout-button-header" class="relative px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-full hover:bg-indigo-700 transition duration-150 shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline mr-1" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M3 1a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 11.846 4.542 12 5 12h14a1 1 0 000-2h-3.951l-.54-1.625M9 16a2 2 0 11-4 0 2 2 0 014 0zM17 16a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                    Cart (<span id="cart-count">0</span>)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 md:p-8">
+        <div id="status-message" class="hidden p-3 mb-4 text-center text-sm font-medium text-white rounded-lg shadow-md transition-opacity duration-300"></div>
+
+        <h1 class="text-4xl font-extrabold text-gray-900 mb-8 text-center border-b-2 border-indigo-200 pb-3">
+            Crochet Art Collection
+        </h1>
+
+        <div id="product-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-6">
+        </div>
+
+        <div id="cart-summary-container" class="mt-12 p-6 bg-white rounded-xl shadow-2xl border border-indigo-100">
+            <h2 class="text-3xl font-bold text-indigo-700 mb-6 border-b pb-3">Your Order Basket</h2>
+            <div id="cart-items" class="space-y-4 max-h-96 overflow-y-auto pr-2">
+            </div>
+            <div id="cart-total-footer" class="pt-6 mt-6 border-t-2 border-indigo-100 flex justify-between items-center hidden">
+                <p class="text-2xl font-bold text-gray-800">Order Total:</p>
+                <p class="text-3xl font-extrabold text-indigo-600">₹<span id="cart-total-amount">0.00</span></p>
+            </div>
+            <p id="empty-cart-message" class="text-center text-gray-500 p-8 text-lg">Your cart is empty. Time to add some stitch art!</p>
+
+            <button
+                id="checkout-button-footer"
+                class="w-full mt-6 py-3 bg-pink-500 text-white text-lg font-semibold rounded-lg hover:bg-pink-600 transition duration-150 shadow-xl focus:outline-none focus:ring-4 focus:ring-pink-300 disabled:opacity-50"
+                disabled
+            >
+                Proceed to Checkout
+            </button>
+        </div>
+    </main>
+
+    <footer class="bg-gray-800 text-white mt-12">
+        <div class="container mx-auto p-6 text-center text-sm">
+            <p>&copy; 2025 CrossHet Art Shop. Handcrafted with Care.</p>
+            <p class="mt-2 text-gray-400">Owner Notification System: Orders are saved in real-time to the Firestore 'public/orders' collection.</p>
+        </div>
+    </footer>
+
+    <div id="order-modal" class="modal-overlay hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6 md:p-8 modal-content">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h2 class="text-2xl font-bold text-indigo-700">Confirm Order & Contact</h2>
+                <button id="modal-close-button" class="text-gray-400 hover:text-gray-600 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <p class="mb-4 text-lg font-semibold text-gray-700">Total: <span class="text-pink-500 text-2xl">₹<span id="modal-total-amount">0.00</span></span></p>
+
+            <form id="checkout-form">
+                <div class="space-y-4">
+                    <div>
+                        <label for="customer-name" class="block text-sm font-medium text-gray-700">Full Name</label>
+                        <input type="text" id="customer-name" required
+                            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                            placeholder="John Doe"
+                        />
+                    </div>
+                    <div>
+                        <label for="customer-phone" class="block text-sm font-medium text-gray-700">Phone Number (10 digits, No dashes)</label>
+                        <input type="tel" id="customer-phone" required maxlength="10" pattern="\d{10}"
+                            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                            placeholder="1234567890"
+                        />
+                        <p class="text-xs text-gray-500 mt-1"></p>
+                    </div>
+
+                    <div>
+                        <label for="product-number-input" class="block text-sm font-medium text-gray-700">Product Numbers (e.g., #1, #2, #3)</label>
+                        <input type="text" id="product-number-input" required 
+                            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                            placeholder="#1, #2, #3..."
+                        />
+                        <p class="text-xs text-gray-500 mt-1">List the IDs of the products you are purchasing (pre-filled from cart).</p>
+                    </div>
+
+                    <div>
+                        <label for="customer-address" class="block text-sm font-medium text-gray-700">Shipping Address</label>
+                        <textarea id="customer-address" rows="3" required
+                            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                            placeholder="Street Address, City, Zip Code"
+                        ></textarea>
+                    </div>
+                </div>
+
+                <div id="form-error" class="mt-3 text-sm text-red-600 font-medium p-2 bg-red-50 rounded-md hidden"></div>
+
+                <button
+                    type="submit"
+                    id="place-order-button"
+                    class="w-full mt-6 py-3 bg-indigo-600 text-white text-lg font-semibold rounded-lg hover:bg-indigo-700 transition duration-150 shadow-lg focus:outline-none focus:ring-4 focus:ring-indigo-300"
+                >
+                    Confirm & Place Order
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- GLOBAL STATE & FIREBASE SETUP ---
+        // NOTE: If deploying, replace the placeholder values below with your actual Firebase project configuration.
+        const appId = 'snug-stitches-app'; 
+        const firebaseConfig = {
+            apiKey: "AIzaSyB-XXXXXXXXXXXXXXXXXXXXXXXXXX", // REPLACE THIS LINE
+            authDomain: "your-project-id.firebaseapp.com",
+            projectId: "your-project-id",
+            storageBucket: "your-project-id.appspot.com",
+            messagingSenderId: "1234567890",
+            appId: "1:1234567890:web:abcdef123456"
+        };
+        const initialAuthToken = null; 
+
+        let db;
+        let auth;
+        let userId = 'loading...';
+        let cart = [];
+        let isAuthReady = false;
+
+        // Mock Product Data (24 products)
+        const mockProducts = [
+            { id: 1, name: "Celestial Fox", price: 35.00, description: "A mystical fox surrounded by stars and floral accents.", imageUrl: "p1.webp" },
+            { id: 2, name: "Minimalist Fern", price: 20.00, description: "Simple, elegant green fern on white linen for a modern look.", imageUrl: "p2.jpg" },
+            { id: 3, name: "Geometric Llama", price: 45.00, description: "Complex geometric Llama pattern, framed and ready to hang.", imageUrl: "p3.jpg" },
+            { id: 4, name: "Custom Quote Pattern", price: 15.00, description: "PDF Pattern for a personalized 10-word quote or mantra.", imageUrl: "p4.jpg" },
+            { id: 5, name: "Northern Lights Landscape", price: 65.50, description: "A vibrant, panoramic view of the Aurora Borealis over snow-capped trees.", imageUrl: "p5.jpg" },
+            { id: 6, name: "Coffee Lover's Mug Wrap", price: 22.00, description: "A playful design of coffee beans and steaming mugs, perfect for kitchen decor.", imageUrl: "p6.jpg" },
+            { id: 7, name: "Vintage Floral Alphabet (A-Z)", price: 80.00, description: "The complete alphabet, each letter decorated with a unique antique flower.", imageUrl: "p7.jpg" },
+            { id: 8, name: "Space Invaders Pixel Art", price: 30.00, description: "Retro gaming art featuring classic 8-bit characters in bright colors.", imageUrl: "p8.jpg" },
+            { id: 9, name: "Ocean Waves Abstract", price: 55.90, description: "A beautiful abstract piece capturing the movement and colors of crashing ocean waves.", imageUrl: "p9.jpg" },
+            { id: 10, name: "Baby Room Name Sign", price: 40.00, description: "A customizable cross-stitch piece for a baby's name, with charming animal borders.", imageUrl: "p10.jpg" },
+            { id: 11, name: "Succulent Plant Trio", price: 38.75, description: "A set of three small hoops featuring different types of popular succulent plants.", imageUrl: "p11.jpg" },
+            { id: 12, name: "Mountain Silhouette", price: 49.00, description: "A serene black silhouette of a mountain range against a vibrant sunset sky.", imageUrl: "p12.jpg" },
+            { id: 13, name: "Tropical Parrot", price: 55.00, description: "Vibrant and detailed feathers on a lush tropical leaf background. Frame included.", imageUrl: "p13.jpg" },
+            { id: 14, name: "Retro Cassette Tape", price: 28.00, description: "A nostalgic 1980s cassette tape design with custom label space.", imageUrl: "p14.jpg" },
+            { id: 15, name: "Abstract Face Line Art", price: 32.50, description: "Minimalist continuous line art of a face in black thread on natural linen.", imageUrl: "p15.jpg" },
+            { id: 16, name: "Lighthouse at Sunset", price: 50.00, description: "A beautiful coastal scene featuring a lighthouse against a fiery orange and red sky.", imageUrl: "p16.jpg" },
+            { id: 17, name: "Honeycomb Pattern", price: 24.00, description: "Intricate geometric pattern using shades of yellow and gold, inspired by beehives.", imageUrl: "p17.jpg" },
+            { id: 18, name: "Steampunk Owl", price: 60.00, description: "A large, detailed owl design incorporating gears, monocles, and mechanical elements.", imageUrl: "p18.jpg" },
+            { id: 19, name: "Zen Garden Kit", price: 18.00, description: "A calming miniature design of raked sand, small rocks, and a miniature bonsai.", imageUrl: "p19.jpg" },
+            { id: 20, name: "Dungeons & Dragons Logo", price: 48.00, description: "The classic ampersand logo with dragon motifs, perfect for fantasy fans.", imageUrl: "p20.jpg" },
+            { id: 21, name: "New York City Skyline", price: 75.00, description: "An expansive, detailed cross-stitch of the iconic NYC skyline at night.", imageUrl: "p21.jpg" },
+            { id: 22, name: "Strawberry Patch", price: 34.00, description: "A cute, realistic depiction of bright red strawberries ready for picking.", imageUrl: "p22.jpg" },
+            { id: 23, name: "Vintage Camera", price: 42.00, description: "Detailed rendering of an old-school film camera in muted, sepia tones.", imageUrl: "p23.jpg" },
+            { id: 24, name: "Galaxy Swirl Nebula", price: 68.00, description: "A stunning piece capturing the vibrant colors and swirling clouds of a deep space nebula.", imageUrl: "p24.jpg" },
+        ];
+
+
+        /**
+         * Utility function to display status messages.
+         * @param {string} text The message content.
+         * @param {string} type 'success' or 'error'.
+         */
+        function displayMessage(text, type) {
+            const msgEl = document.getElementById('status-message');
+            msgEl.textContent = text;
+            msgEl.classList.remove('hidden', 'bg-indigo-500', 'bg-red-500');
+            msgEl.classList.add(type === 'success' ? 'bg-indigo-500' : 'bg-red-500');
+
+            // Hide after 5 seconds
+            setTimeout(() => {
+                msgEl.classList.add('hidden');
+            }, 5000);
+        }
+
+        /**
+         * Renders the product cards onto the grid. (FIXED VERSION)
+         */
+        function renderProducts() {
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = mockProducts.map(product => `
+                <div class="product-card bg-white rounded-xl overflow-hidden shadow-2xl">
+                    
+                    <div class="relative"> 
+                        <div class="absolute top-2 left-2 px-3 py-1 bg-indigo-600 text-white font-extrabold text-sm rounded-lg shadow-md z-10">
+                            #${String(product.id).padStart(2, '0')}
+                        </div>
+                        
+                        <img src="${product.imageUrl}" alt="${product.name}" class="w-full h-32 object-cover object-center flex items-center justify-center"
+                            onerror="this.onerror=null; this.src='https://placehold.co/400x300/e0f2f1/00796b?text=Image+Unavailable';">
+                    </div>
+                    
+                    <div class="p-3">
+                        <h3 class="text-base font-bold text-gray-800 mb-1">
+                            ${product.name}
+                        </h3>
+                        <p class="text-gray-600 text-xs mb-2 line-clamp-2">${product.description}</p>
+                        
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="text-sm font-extrabold text-indigo-600">₹${product.price.toFixed(2)}</span>
+                            
+                            <button
+                                data-product-id="${product.id}"
+                                class="add-to-cart-btn px-2 py-0.5 bg-pink-500 text-white text-xs font-semibold rounded-lg hover:bg-pink-600 transition duration-150 shadow-md flex items-center space-x-1"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd" />
+                                </svg>
+                                <span>Add</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Attach event listeners after rendering
+            document.querySelectorAll('.add-to-cart-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const productId = parseInt(e.currentTarget.dataset.productId);
+                    const product = mockProducts.find(p => p.id === productId);
+                    if (product) {
+                        addToCart(product);
+                    }
+                });
+            });
+        }
+
+        /**
+         * Renders the cart summary section.
+         */
+        function renderCart() {
+            const cartItemsEl = document.getElementById('cart-items');
+            const cartTotalAmountEl = document.getElementById('cart-total-amount');
+            const cartCountEl = document.getElementById('cart-count');
+            const totalFooterEl = document.getElementById('cart-total-footer');
+            const checkoutButtonFooter = document.getElementById('checkout-button-footer');
+            const emptyMsgEl = document.getElementById('empty-cart-message');
+
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+            cartItemsEl.innerHTML = cart.map(item => `
+                <div class="flex justify-between items-center border-b pb-3 last:border-b-0">
+                    <div class="flex items-center space-x-4">
+                        <img src="${item.imageUrl}" alt="${item.name}" class="w-12 h-12 object-cover rounded-md" onerror="this.onerror=null; this.src='https://placehold.co/50x50?text=Art';" />
+                        <div>
+                            <p class="font-semibold text-gray-800">${item.name} (#${String(item.id).padStart(2, '0')})</p>
+                            <p class="text-sm text-gray-500">₹${item.price.toFixed(2)} each</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center space-x-3">
+                        <div class="flex items-center border rounded-lg overflow-hidden">
+                            <button data-id="${item.id}" data-change="-1" class="qty-btn px-2 py-1 bg-gray-100 hover:bg-gray-200">-</button>
+                            <span class="px-3 text-sm font-medium">${item.quantity}</span>
+                            <button data-id="${item.id}" data-change="1" class="qty-btn px-2 py-1 bg-gray-100 hover:bg-gray-200">+</button>
+                        </div>
+
+                        <span class="font-bold text-lg text-indigo-600 w-16 text-right">₹${(item.price * item.quantity).toFixed(2)}</span>
+
+                        <button data-id="${item.id}" class="remove-from-cart-btn text-red-500 hover:text-red-700 transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            cartTotalAmountEl.textContent = total.toFixed(2);
+            cartCountEl.textContent = cart.length;
+
+            if (cart.length > 0) {
+                totalFooterEl.classList.remove('hidden');
+                emptyMsgEl.classList.add('hidden');
+                checkoutButtonFooter.disabled = false;
+            } else {
+                totalFooterEl.classList.add('hidden');
+                emptyMsgEl.classList.remove('hidden');
+                checkoutButtonFooter.disabled = true;
+            }
+
+            // Attach cart action listeners
+            document.querySelectorAll('.qty-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const productId = parseInt(e.currentTarget.dataset.id);
+                    const change = parseInt(e.currentTarget.dataset.change);
+                    updateQuantity(productId, change);
+                });
+            });
+
+            document.querySelectorAll('.remove-from-cart-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const productId = parseInt(e.currentTarget.dataset.id);
+                    removeFromCart(productId);
+                });
+            });
+        }
+
+        /**
+         * Adds a product to the cart or increments its quantity.
+         * @param {object} product The product to add.
+         */
+        function addToCart(product) {
+            const existingItem = cart.find(item => item.id === product.id);
+            if (existingItem) {
+                existingItem.quantity += 1;
+            } else {
+                cart.push({ ...product, quantity: 1 });
+            }
+            renderCart();
+            displayMessage(`${product.name} added to cart!`, 'success');
+        }
+
+        /**
+         * Updates the quantity of a product in the cart.
+         * @param {number} productId The ID of the product.
+         * @param {number} change The amount to change quantity by (+1 or -1).
+         */
+        function updateQuantity(productId, change) {
+            const item = cart.find(i => i.id === productId);
+            if (item) {
+                item.quantity += change;
+                if (item.quantity <= 0) {
+                    removeFromCart(productId);
+                } else {
+                    renderCart();
+                }
+            }
+        }
+
+        /**
+         * Removes a product from the cart.
+         * @param {number} productId The ID of the product to remove.
+         */
+        function removeFromCart(productId) {
+            cart = cart.filter(item => item.id !== productId);
+            renderCart();
+        }
+
+        /**
+         * Handles order submission and saves data to Firestore for notification.
+         * @param {object} customerDetails - Name, phone, address.
+         */
+        async function placeOrder(customerDetails, productNumbers) {
+            if (!db || !isAuthReady || cart.length === 0) {
+                displayMessage('Error: Cannot place order. Authentication not ready or cart is empty.', 'error');
+                return;
+            }
+
+            document.getElementById('place-order-button').textContent = 'Processing...';
+            document.getElementById('place-order-button').disabled = true;
+
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+            const orderData = {
+                ...customerDetails,
+                items: cart.map(item => ({
+                    id: item.id,
+                    name: item.name,
+                    price: item.price,
+                    quantity: item.quantity,
+                })),
+                totalAmount: parseFloat(total.toFixed(2)),
+                timestamp: serverTimestamp(),
+                customerUserId: userId,
+                status: 'Pending Review',
+                shopOwnerNote: `New order received! Contact customer via phone. Product IDs provided: ${productNumbers}`,
+            };
+
+            try {
+                // MANDATORY Public Collection Path for shop owner notification
+                const ordersRef = collection(db, `artifacts/${appId}/public/data/orders`);
+                await addDoc(ordersRef, orderData);
+
+                // Clear cart and close modal on success
+                cart = [];
+                renderCart();
+                document.getElementById('order-modal').classList.add('hidden');
+
+                displayMessage('Order placed successfully! The shop owner has been notified and will contact you shortly via the phone number provided.', 'success');
+
+            } catch (error) {
+                console.error("Error placing order:", error);
+                displayMessage(`Order Failed: ${error.message}`, 'error');
+            } finally {
+                document.getElementById('place-order-button').textContent = 'Confirm & Place Order';
+                document.getElementById('place-order-button').disabled = false;
+            }
+        }
+
+        // --- MODAL AND EVENT LISTENERS ---
+
+        function openModal() {
+            if (cart.length === 0) {
+                displayMessage('Your cart is empty. Please add items before checking out.', 'error');
+                return;
+            }
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            document.getElementById('modal-total-amount').textContent = total.toFixed(2);
+            
+            // Prefill Product Numbers field with cart contents
+            const productIds = cart.map(item => `#${String(item.id).padStart(2, '0')}`).join(', ');
+            document.getElementById('product-number-input').value = productIds;
+
+            document.getElementById('order-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('order-modal').classList.add('hidden');
+            document.getElementById('form-error').classList.add('hidden');
+            // document.getElementById('checkout-form').reset(); // Uncomment this if you want the form to clear on close
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Setup Firebase on load
+            if (Object.keys(firebaseConfig).length && firebaseConfig.apiKey !== 'AIzaSyB-XXXXXXXXXXXXXXXXXXXXXXXXXX') { // Check if configuration is likely valid
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                const handleAuth = async () => {
+                    try {
+                        // Using Anonymous Sign-in for simple e-commerce checkout
+                        await signInAnonymously(auth);
+                    } catch (e) {
+                        console.error("Auth failed:", e);
+                        displayMessage('Authentication failed. Please check Firebase configuration/rules.', 'error');
+                    }
+                };
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        document.getElementById('user-id-display').textContent = `User ID: ${userId}`;
+                        isAuthReady = true;
+                    }
+                    // Render UI once products and auth are ready
+                    renderProducts();
+                    renderCart();
+                });
+
+                handleAuth();
+            } else {
+                displayMessage('Firebase is not configured or uses default placeholders. Orders cannot be saved. See console for details.', 'error');
+                // Ensure UI still loads even without Firebase connection
+                document.getElementById('user-id-display').textContent = `User ID: DISABLED`;
+                renderProducts();
+                renderCart();
+            }
+
+            // Attach modal and checkout listeners
+            document.getElementById('checkout-button-header').addEventListener('click', openModal);
+            document.getElementById('checkout-button-footer').addEventListener('click', openModal);
+            document.getElementById('modal-close-button').addEventListener('click', closeModal);
+
+            document.getElementById('checkout-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('customer-name').value.trim();
+                const phone = document.getElementById('customer-phone').value.trim();
+                const productNumbers = document.getElementById('product-number-input').value.trim();
+                const address = document.getElementById('customer-address').value.trim();
+                const formErrorEl = document.getElementById('form-error');
+
+                if (!name || !phone || !address || !productNumbers) {
+                    formErrorEl.textContent = 'Please fill in all contact and address fields.';
+                    formErrorEl.classList.remove('hidden');
+                    return;
+                }
+
+                if (!/^\d{10}$/.test(phone)) {
+                    formErrorEl.textContent = 'Please enter a valid 10-digit phone number (numbers only).';
+                    formErrorEl.classList.remove('hidden');
+                    return;
+                }
+
+                formErrorEl.classList.add('hidden');
+
+                const customerDetails = { name, phone, address };
+                placeOrder(customerDetails, productNumbers);
+            });
+        });
+
+    </script>
+</body>
+</html>

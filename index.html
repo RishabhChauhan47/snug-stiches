@@ -15,7 +15,6 @@
             transition: all 0.3s ease-in-out;
         }
         .product-card:hover {
-            transform: translateY(-4px);
             box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(99, 102, 241, 0.5); /* Indigo focus ring */
         }
         .modal-overlay {
@@ -114,18 +113,18 @@
 
             <p class="mb-4 text-lg font-semibold text-gray-700">Total: <span class="text-pink-500 text-2xl">₹<span id="modal-total-amount">0.00</span></span></p>
 
-            <form id="checkout-form">
+            <form id="checkout-form" name="submit-to-google-sheet">
                 <div class="space-y-4">
                     <div>
                         <label for="customer-name" class="block text-sm font-medium text-gray-700">Full Name</label>
-                        <input type="text" id="customer-name" required
+                        <input name="name" type="text" id="customer-name" required
                             class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
                             placeholder="John Doe"
                         />
                     </div>
                     <div>
                         <label for="customer-phone" class="block text-sm font-medium text-gray-700">Phone Number (10 digits, No dashes)</label>
-                        <input type="tel" id="customer-phone" required maxlength="10" pattern="\d{10}"
+                        <input name="phone-no." type="tel" id="customer-phone" required maxlength="10" pattern="\d{10}"
                             class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
                             placeholder="1234567890"
                         />
@@ -134,7 +133,7 @@
 
                     <div>
                         <label for="product-number-input" class="block text-sm font-medium text-gray-700">Product Numbers (e.g., #1, #2, #3)</label>
-                        <input type="text" id="product-number-input" required 
+                        <input name="product-id" type="text" id="product-number-input" required 
                             class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
                             placeholder="#1, #2, #3..."
                         />
@@ -147,6 +146,7 @@
                             class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
                             placeholder="Street Address, City, Zip Code"
                         ></textarea>
+                        <input name="address"/>
                     </div>
                 </div>
 
@@ -162,6 +162,46 @@
             </form>
         </div>
     </div>
+    
+    <div id="product-detail-modal" class="modal-overlay hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl lg:max-w-4xl p-6 md:p-8 modal-content">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h2 id="modal-product-name" class="text-2xl font-bold text-indigo-700"></h2>
+                <button id="product-modal-close-button" class="text-gray-400 hover:text-gray-600 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6">
+                <div>
+                    <img id="modal-product-image" src="" alt="" class="w-full h-auto object-contain rounded-lg shadow-xl border border-gray-200" />
+                </div>
+                
+                <div class="space-y-4">
+                    <p class="text-sm font-extrabold text-indigo-600" id="modal-product-id"></p>
+                    <p id="modal-product-description" class="text-gray-700 text-base"></p>
+                    
+                    <p class="text-3xl font-extrabold text-pink-500">
+                        ₹<span id="modal-product-price">0.00</span>
+                    </p>
+                    
+                    <button
+                        id="modal-add-to-cart-btn"
+                        data-product-id=""
+                        class="w-full py-3 bg-pink-500 text-white text-lg font-semibold rounded-lg hover:bg-pink-600 transition duration-150 shadow-md flex items-center justify-center space-x-2"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd" />
+                        </svg>
+                        <span>Add to Cart</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -246,7 +286,11 @@
                             #${String(product.id).padStart(2, '0')}
                         </div>
                         
-                        <img src="${product.imageUrl}" alt="${product.name}" class="w-full h-32 object-cover object-center flex items-center justify-center"
+                        <img 
+                            src="${product.imageUrl}" 
+                            alt="${product.name}" 
+                            data-product-id="${product.id}"
+                            class="product-image-click w-full h-32 object-cover object-center flex items-center justify-center cursor-pointer"
                             onerror="this.onerror=null; this.src='https://placehold.co/400x300/e0f2f1/00796b?text=Image+Unavailable';">
                     </div>
                     
@@ -283,6 +327,57 @@
                     }
                 });
             });
+            
+            // NEW: Attach click listener to the images
+            document.querySelectorAll('.product-image-click').forEach(img => {
+                img.addEventListener('click', (e) => {
+                    const productId = parseInt(e.currentTarget.dataset.productId);
+                    openProductModal(productId);
+                });
+            });
+        }
+
+        /**
+         * Opens the product detail modal with the specified product's data.
+         * @param {number} productId The ID of the product to display.
+         */
+        function openProductModal(productId) {
+            const product = mockProducts.find(p => p.id === productId);
+            if (!product) {
+                console.error('Product not found:', productId);
+                return;
+            }
+
+            // Populate Modal Content
+            document.getElementById('modal-product-name').textContent = product.name;
+            document.getElementById('modal-product-id').textContent = `Product ID: #${String(product.id).padStart(2, '0')}`;
+            document.getElementById('modal-product-description').textContent = product.description;
+            document.getElementById('modal-product-price').textContent = product.price.toFixed(2);
+            
+            const imageEl = document.getElementById('modal-product-image');
+            imageEl.src = product.imageUrl;
+            imageEl.alt = product.name;
+            
+            const addToCartBtn = document.getElementById('modal-add-to-cart-btn');
+            addToCartBtn.dataset.productId = product.id; // Store ID for button action
+            
+            // Ensure old listener is removed and new one is attached (if multiple clicks happen)
+            const newButton = addToCartBtn.cloneNode(true);
+            addToCartBtn.parentNode.replaceChild(newButton, addToCartBtn);
+            newButton.addEventListener('click', () => {
+                addToCart(product);
+                closeProductModal(); // Close modal after adding to cart
+            });
+            
+            // Show the modal
+            document.getElementById('product-detail-modal').classList.remove('hidden');
+        }
+
+        /**
+         * Closes the product detail modal.
+         */
+        function closeProductModal() {
+            document.getElementById('product-detail-modal').classList.add('hidden');
         }
 
         /**
@@ -450,7 +545,7 @@
 
         // --- MODAL AND EVENT LISTENERS ---
 
-        function openModal() {
+        function openCheckoutModal() {
             if (cart.length === 0) {
                 displayMessage('Your cart is empty. Please add items before checking out.', 'error');
                 return;
@@ -465,7 +560,7 @@
             document.getElementById('order-modal').classList.remove('hidden');
         }
 
-        function closeModal() {
+        function closeCheckoutModal() {
             document.getElementById('order-modal').classList.add('hidden');
             document.getElementById('form-error').classList.add('hidden');
             // document.getElementById('checkout-form').reset(); // Uncomment this if you want the form to clear on close
@@ -509,9 +604,12 @@
             }
 
             // Attach modal and checkout listeners
-            document.getElementById('checkout-button-header').addEventListener('click', openModal);
-            document.getElementById('checkout-button-footer').addEventListener('click', openModal);
-            document.getElementById('modal-close-button').addEventListener('click', closeModal);
+            document.getElementById('checkout-button-header').addEventListener('click', openCheckoutModal);
+            document.getElementById('checkout-button-footer').addEventListener('click', openCheckoutModal);
+            document.getElementById('modal-close-button').addEventListener('click', closeCheckoutModal);
+
+            // NEW: Attach close listener for the Product Detail Modal
+            document.getElementById('product-modal-close-button').addEventListener('click', closeProductModal);
 
             document.getElementById('checkout-form').addEventListener('submit', (e) => {
                 e.preventDefault();
@@ -539,7 +637,17 @@
                 placeOrder(customerDetails, productNumbers);
             });
         });
-
     </script>
+    <script>
+  const scriptURL = 'https://script.google.com/macros/s/AKfycbwpeN9urP3aX0JF6o8-QR0mOlxPQM03Trv32fkfk5StXkgoTlr1qBSe69R_HBS1aehwhw/exec'
+  const form = document.forms['submit-to-google-sheet']
+
+  form.addEventListener('submit', e => {
+    e.preventDefault()
+    fetch(scriptURL, { method: 'POST', body: new FormData(form)})
+      .then(response => console.log('Success!', response))
+      .catch(error => console.error('Error!', error.message))
+  })
+</script>
 </body>
 </html>
